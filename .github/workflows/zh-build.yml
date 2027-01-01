@@ -1,0 +1,38 @@
+name: Build SideStore (zh-Hans, unsigned IPA)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install ldid
+        run: brew install ldid
+
+      - name: Select Xcode
+        run: |
+          ls /Applications | grep -i xcode || true
+          xcodebuild -version
+
+      - name: Build archive (unsigned)
+        run: make build
+
+      - name: Fake-sign and package IPA
+        run: |
+          make fakesign
+          make ipa
+          ls -lh SideStore.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SideStore-zh-Hans-unsigned.ipa
+          path: SideStore.ipa
